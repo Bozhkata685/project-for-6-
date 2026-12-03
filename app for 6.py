@@ -132,7 +132,7 @@ def generate_answer(question, history):
 
     return answer.strip()
 
-    ]
+    
 
     if history:
         messages.extend(history[-8:])
