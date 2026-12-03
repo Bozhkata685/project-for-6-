@@ -118,51 +118,127 @@ def ask_ai(question, history=None, system_prompt=None):
 
 # ---------------- UI DESIGN ----------------
 
+
 st.markdown("""
 <style>
-    .main {
-        background-color: #f5f7fb;
-    }
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 3rem;
-    }
-    .hero {
-        padding: 28px;
-        border-radius: 18px;
-        background: linear-gradient(120deg, #173b70, #3676c8);
-        color: white;
-        margin-bottom: 25px;
-    }
-    .hero h1 {
-        color: white;
-        font-size: 34px;
-    }
-    .hero p {
-        color: #e4edff;
-        font-size: 16px;
-    }
-    div[data-testid="stMetric"] {
-        background: white;
-        padding: 18px;
-        border-radius: 14px;
-        border: 1px solid #e6eaf0;
-    }
-    section[data-testid="stSidebar"] {
-        background-color: #edf2f9;
-    }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
+.stApp {
+    background: #f4f7fc;
+}
+
+.block-container {
+    padding-top: 2rem;
+    max-width: 1450px;
+}
+
+section[data-testid="stSidebar"] {
+    background: #101a30;
+    border-right: 1px solid #25334e;
+}
+
+section[data-testid="stSidebar"] * {
+    color: #e8efff !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    padding: 9px 12px;
+    border-radius: 9px;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: #243653;
+}
+
+.hero {
+    background: linear-gradient(120deg, #142c50, #2869c9);
+    padding: 35px;
+    border-radius: 20px;
+    color: white;
+    margin-bottom: 25px;
+    box-shadow: 0 10px 30px rgba(20,50,100,.12);
+}
+
+.hero h1 {
+    color: white;
+    font-size: 34px;
+    font-weight: 800;
+}
+
+.hero p {
+    color: #dceaff;
+    font-size: 16px;
+}
+
+div[data-testid="stMetric"] {
+    background: white;
+    padding: 22px;
+    border-radius: 16px;
+    border: 1px solid #e6ebf3;
+    box-shadow: 0 4px 15px rgba(0,0,0,.03);
+}
+
+.stButton > button {
+    border-radius: 11px;
+    border: none;
+    background: #2869c9;
+    color: white;
+    font-weight: 600;
+    padding: 12px 18px;
+    transition: .2s;
+}
+
+.stButton > button:hover {
+    background: #174e9e;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.stTextInput input, .stTextArea textarea,
+.stSelectbox div[data-baseweb="select"] {
+    border-radius: 10px;
+}
+
+h1, h2, h3 {
+    color: #172b4d;
+    font-weight: 750;
+}
+
+[data-testid="stDataFrame"] {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+hr {
+    border-color: #e2e8f0;
+}
 </style>
 """, unsafe_allow_html=True)
 
 # ---------------- SIDEBAR ----------------
 
+
+# ---------------- SIDEBAR ----------------
+
+def navigate_to(destination):
+    st.session_state["navigation"] = destination
+
+st.session_state.setdefault("navigation", "Начало")
+
 with st.sidebar:
     st.markdown("# 🎓 EduAI")
-    st.caption("Teacher Assistant Platform")
+    st.caption("YOUR DIGITAL TEACHER ASSISTANT")
+
     st.divider()
 
+    st.markdown("### ОСНОВНО")
+
     page = st.radio(
-        "НАВИГАЦИЯ",
+        "Навигация",
         [
             "Начало",
             "AI Chatbot",
@@ -174,12 +250,16 @@ with st.sidebar:
             "Задачи",
             "Статистика"
         ],
-        key="navigation"
+        key="navigation",
+        label_visibility="collapsed"
     )
 
     st.divider()
-    st.caption("EduAI v1.0")
-    st.caption("Powered by Qwen AI")
+
+    st.markdown("### SYSTEM")
+    st.caption("🟢 Системата е активна")
+    st.caption("EduAI Platform v2.0")
+
 # ---------------- DATA HELPERS ----------------
 
 def read_table(query, params=()):
