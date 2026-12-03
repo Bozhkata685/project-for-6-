@@ -161,26 +161,25 @@ with st.sidebar:
     st.caption("Teacher Assistant Platform")
     st.divider()
 
-   page = st.radio(
-    "НАВИГАЦИЯ",
-    [
-        "Начало",
-        "AI Chatbot",
-        "Генератор на уроци",
-        "Генератор на тестове",
-        "Ученици",
-        "Оценки",
-        "Уроци",
-        "Задачи",
-        "Статистика"
-    ],
-    key="navigation"
+    page = st.radio(
+        "НАВИГАЦИЯ",
+        [
+            "Начало",
+            "AI Chatbot",
+            "Генератор на уроци",
+            "Генератор на тестове",
+            "Ученици",
+            "Оценки",
+            "Уроци",
+            "Задачи",
+            "Статистика"
+        ],
+        key="navigation"
     )
 
     st.divider()
     st.caption("EduAI v1.0")
     st.caption("Powered by Qwen AI")
-
 # ---------------- DATA HELPERS ----------------
 
 def read_table(query, params=()):
