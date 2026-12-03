@@ -67,26 +67,71 @@ init_db()
 
 @st.cache_resource(show_spinner=False)
 def load_model():
+
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=torch.float32,
-        low_cpu_mem_usage=True
+
+    model = AutoModelForSeq2SeqLM.from_pretrained(
+        MODEL_NAME
     )
+
     model.eval()
+
     return tokenizer, model
 
-def ask_ai(question, history=None, system_prompt=None):
+
+def generate_answer(question, history):
+
     tokenizer, model = load_model()
 
-    messages = [
-        {
-            "role": "system",
-            "content": system_prompt or
-            "Ти си EduAI, професионален образователен асистент. "
-            "Отговаряй на български език, ясно, точно и структурирано. "
-            "Помагай на учители с уроци, тестове и образователни материали."
-        }
+    conversation = ""
+
+    for message in history[-6:]:
+
+        if message["role"] == "user":
+            conversation += "Ученик или учител: " + message["content"] + "\n"
+
+        elif message["role"] == "assistant":
+            conversation += "EduAI: " + message["content"] + "\n"
+
+    prompt = f"""
+    Ти си EduAI, образователен помощник.
+    Отговаряй на български език.
+    Използвай ясни и лесни за разбиране обяснения.
+    Помагай с училищни предмети, уроци и тестове.
+    Ако не знаеш отговора, кажи честно.
+
+    История на разговора:
+    {conversation}
+
+    Нов въпрос:
+    {question}
+
+    Отговор на български:
+    """
+
+    inputs = tokenizer(
+        prompt,
+        return_tensors="pt",
+        truncation=True,
+        max_length=512
+    )
+
+    with torch.inference_mode():
+
+        outputs = model.generate(
+            **inputs,
+            max_new_tokens=160,
+            num_beams=2,
+            early_stopping=True
+        )
+
+    answer = tokenizer.decode(
+        outputs[0],
+        skip_special_tokens=True
+    )
+
+    return answer.strip()
+
     ]
 
     if history:
@@ -119,105 +164,246 @@ def ask_ai(question, history=None, system_prompt=None):
 # ---------------- UI DESIGN ----------------
 
 
+
+# ---------------- PREMIUM UI DESIGN ----------------
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+:root {
+    --primary: #3478F6;
+    --dark: #14213D;
+    --text: #172B4D;
+    --muted: #64748B;
+    --background: #F4F7FC;
+    --border: #E5EAF2;
+}
+
 html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', sans-serif !important;
 }
 
 .stApp {
-    background: #f4f7fc;
+    background: var(--background) !important;
+    color: var(--text) !important;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: var(--background) !important;
+}
+
+[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+[data-testid="stMain"] {
+    background: var(--background) !important;
 }
 
 .block-container {
-    padding-top: 2rem;
     max-width: 1450px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
 }
 
+/* ALL TEXT */
+
+h1, h2, h3, h4, p, label,
+.stMarkdown, .stCaption,
+[data-testid="stMarkdownContainer"] {
+    color: var(--text) !important;
+}
+
+h1 {
+    font-weight: 800 !important;
+    letter-spacing: -1px;
+}
+
+h2, h3 {
+    font-weight: 700 !important;
+}
+
+.stCaption {
+    color: var(--muted) !important;
+}
+
+/* SIDEBAR */
+
 section[data-testid="stSidebar"] {
-    background: #101a30;
-    border-right: 1px solid #25334e;
+    background: #14213D !important;
+    border-right: 1px solid #263956;
+}
+
+section[data-testid="stSidebar"] > div {
+    background: #14213D !important;
 }
 
 section[data-testid="stSidebar"] * {
-    color: #e8efff !important;
+    color: #EAF1FF !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    padding: 9px 12px;
-    border-radius: 9px;
-}
-
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: #243653;
-}
-
-.hero {
-    background: linear-gradient(120deg, #142c50, #2869c9);
-    padding: 35px;
-    border-radius: 20px;
-    color: white;
-    margin-bottom: 25px;
-    box-shadow: 0 10px 30px rgba(20,50,100,.12);
-}
-
-.hero h1 {
-    color: white;
-    font-size: 34px;
-    font-weight: 800;
-}
-
-.hero p {
-    color: #dceaff;
-    font-size: 16px;
-}
-
-div[data-testid="stMetric"] {
-    background: white;
-    padding: 22px;
-    border-radius: 16px;
-    border: 1px solid #e6ebf3;
-    box-shadow: 0 4px 15px rgba(0,0,0,.03);
-}
-
-.stButton > button {
-    border-radius: 11px;
-    border: none;
-    background: #2869c9;
-    color: white;
-    font-weight: 600;
-    padding: 12px 18px;
+    padding: 11px 13px;
+    border-radius: 10px;
     transition: .2s;
 }
 
-.stButton > button:hover {
-    background: #174e9e;
-    color: white;
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: #263956;
+}
+
+/* HERO */
+
+.hero {
+    background: linear-gradient(120deg, #14213D, #3478F6);
+    padding: 38px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    box-shadow: 0 12px 30px rgba(30, 70, 130, .13);
+}
+
+.hero h1 {
+    color: #FFFFFF !important;
+    font-size: 34px;
+    margin-bottom: 10px;
+}
+
+.hero p {
+    color: #E5EEFF !important;
+    font-size: 16px;
+}
+
+/* METRICS */
+
+div[data-testid="stMetric"] {
+    background: #FFFFFF !important;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 5px 18px rgba(20, 40, 80, .04);
+}
+
+div[data-testid="stMetric"] label {
+    color: #64748B !important;
+}
+
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    color: #172B4D !important;
+    font-weight: 800;
+}
+
+/* BUTTONS */
+
+.stButton > button,
+.stDownloadButton > button {
+    background: #3478F6 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 11px !important;
+    padding: 11px 18px;
+    font-weight: 600;
+    transition: .2s;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: #205FCB !important;
+    color: #FFFFFF !important;
     transform: translateY(-2px);
 }
 
-.stTextInput input, .stTextArea textarea,
-.stSelectbox div[data-baseweb="select"] {
-    border-radius: 10px;
+/* INPUTS */
+
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background: #FFFFFF !important;
+    color: #172B4D !important;
+    border: 1px solid #DCE4EF !important;
+    border-radius: 10px !important;
 }
 
-h1, h2, h3 {
-    color: #172b4d;
-    font-weight: 750;
+.stTextInput input::placeholder,
+.stTextArea textarea::placeholder {
+    color: #94A3B8 !important;
 }
+
+[data-baseweb="select"] > div {
+    background: #FFFFFF !important;
+    color: #172B4D !important;
+    border-radius: 10px !important;
+}
+
+/* CHAT */
+
+[data-testid="stChatMessage"] {
+    background: #FFFFFF !important;
+    border: 1px solid #E5EAF2 !important;
+    border-radius: 15px !important;
+    padding: 15px !important;
+    margin-bottom: 12px;
+}
+
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li {
+    color: #172B4D !important;
+}
+
+[data-testid="stChatInput"] {
+    background: #FFFFFF !important;
+    border: 1px solid #DCE4EF !important;
+    border-radius: 15px !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    background: #FFFFFF !important;
+    color: #172B4D !important;
+}
+
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #94A3B8 !important;
+}
+
+/* TABLES */
 
 [data-testid="stDataFrame"] {
-    border-radius: 12px;
+    background: #FFFFFF !important;
+    border: 1px solid #E5EAF2;
+    border-radius: 13px;
     overflow: hidden;
 }
 
-hr {
-    border-color: #e2e8f0;
+/* EXPANDERS */
+
+[data-testid="stExpander"] {
+    background: #FFFFFF !important;
+    border: 1px solid #E5EAF2 !important;
+    border-radius: 12px !important;
 }
+
+[data-testid="stExpander"] summary {
+    color: #172B4D !important;
+}
+
+/* DIVIDERS */
+
+hr {
+    border-color: #E1E8F0 !important;
+}
+
+/* FOOTER */
+
+.footer {
+    text-align: center;
+    color: #94A3B8;
+    padding: 20px;
+    font-size: 13px;
+}
+
 </style>
 """, unsafe_allow_html=True)
+
 
 # ---------------- SIDEBAR ----------------
 
